@@ -12,7 +12,7 @@ const assertHospitalAccessible = require("../services/hospitalAccessService");
 
 exports.login = asyncHandler(async (req, res) => {
   const { email, password, hospitalSlug } = req.body || {};
-  
+
   validateLogin({ email, password });
   let hospital = null;
   let query = { email: email.toLowerCase().trim() };
@@ -30,7 +30,7 @@ exports.login = asyncHandler(async (req, res) => {
   }
   const user = await User.findOne(query).select("+password");
   console.log(query);
-  
+
   if (!user || !user.isActive || !(await user.comparePassword(password)))
     throw new AppError("Email or password is incorrect", 401);
   if (user.role === "superadmin" && hospitalSlug)

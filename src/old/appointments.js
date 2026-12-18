@@ -4,8 +4,8 @@ const {
   appointmentValidations,
   updateAppointmentValidations,
 } = require("../validations/appointment");
-const { catchMessage, AppError } = require("../utils/messages");
-const AppointmentModel = require("../model/appointmentModel");
+const { catchMessage, AppError } = require("./messages");
+const AppointmentModel = require("./model/appointmentModel");
 const appointmentRouter = express.Router();
 
 appointmentRouter.post("/appointment/create", userAuth, async (req, res) => {

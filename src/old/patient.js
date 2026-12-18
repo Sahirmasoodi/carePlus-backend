@@ -1,6 +1,6 @@
 const express = require("express");
-const { catchMessage } = require("../utils/messages");
-const UserModel = require("../model/userModel");
+const { catchMessage } = require("./messages");
+const UserModel = require("./model/userModel");
 
 const patientRouter = express.Router();
 

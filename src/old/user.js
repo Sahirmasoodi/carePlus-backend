@@ -1,10 +1,10 @@
 const express = require("express");
 const { userAuth } = require("../middleware");
-const { catchMessage, AppError } = require("../utils/messages");
+const { catchMessage, AppError } = require("./messages");
 const { updateUservalidations } = require("../validations/user");
 const bcrypt = require("bcrypt");
 const validator = require("validator");
-const UserModel = require("../model/userModel");
+const UserModel = require("./model/userModel");
 const userRouter = express.Router();
 
 userRouter.get("/user/me", userAuth, async (req, res) => {

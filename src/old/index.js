@@ -1,5 +1,5 @@
 const express = require("express");
-const { connectDB } = require("./config/database");
+const { connectDB } = require("../config/database");
 // const { validateUser } = require("./utils/validation");
 const cookieParser = require("cookie-parser");
 const { authRouter } = require("./routes/auth");
@@ -9,7 +9,7 @@ const { publicRouter } = require("./routes/public");
 const { chatRouter } = require("./routes/chat");
 const dotenv = require("dotenv");
 const cors = require("cors");
-const handleSocket = require("./utils/socket");
+const handleSocket = require("../utils/socket");
 const http = require("http");
 const { patientRouter } = require("./routes/patient");
 

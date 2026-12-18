@@ -1,5 +1,5 @@
-const AppointmentModel = require("../model/appointmentModel");
-const UserModel = require("../model/userModel");
+const AppointmentModel = require("../old/model/appointmentModel");
+const UserModel = require("../old/model/userModel");
 const { AppError } = require("../utils/messages");
 const validator = require("validator");
 

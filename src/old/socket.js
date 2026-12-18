@@ -1,5 +1,5 @@
 const { Server } = require("socket.io");
-const ChatModel = require("../model/chatModel");
+const ChatModel = require("../old/model/chatModel");
 
 const onlineUsers = new Map();
 
