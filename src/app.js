@@ -8,6 +8,7 @@ const authRoutes = require("./routes/authRoutes");
 const platformRoutes = require("./routes/platformRoutes");
 const clinicRoutes = require("./routes/clinicRoutes");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
+const { paymentRouter } = require("./routes/paymentRoutes");
 
 const app = express();
 app.disable("x-powered-by");
@@ -32,6 +33,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/platform", platformRoutes);
 app.use("/api/clinic", clinicRoutes);
+app.use("/api/payment", paymentRouter);
 app.use(notFound);
 app.use(errorHandler);
 module.exports = app;

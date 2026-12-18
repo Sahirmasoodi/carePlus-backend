@@ -14,4 +14,7 @@ async function start() {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
-start().catch(error => { console.error("Unable to start CarePlus API", error); process.exit(1); });
+start().catch((error) => {
+  console.error("Unable to start CarePlus API", error);
+  process.exit(1);
+});
