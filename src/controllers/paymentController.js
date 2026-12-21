@@ -37,6 +37,8 @@ async function razorpayWebhook(req, res, next) {
       payment.status = razorpayPayment.status;
       await payment.save();
     }
+    console.log("razopray webhook verified");
+    
     res.status(200).json({
       success: true,
       data: {
@@ -101,6 +103,7 @@ async function verifyPayment(req, res, next) {
     payment.paymentId = razorpayPayment.id;
     payment.status = razorpayPayment.status;
     await payment.save();
+    console.log("frontend verified verified");
 
     res.status(200).json({
       success: true,
