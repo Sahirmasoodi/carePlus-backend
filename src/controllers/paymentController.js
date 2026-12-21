@@ -15,7 +15,38 @@ async function razorpayWebhook(req, res, next) {
       throw new AppError("Invalid webhook signature", 400);
     }
     const event = JSON.parse(req.body.toString());
-    console.log("Webhook event:", event);
+    if (event.event == "payment.captured") {
+      const razorpayPayment = event.payload.payment.entity;
+      const payment = await PaymentModel.findOne({
+        orderId: razorpayPayment.order_id,
+      });
+      if (!payment) {
+        throw new AppError("Payment not found", 404);
+      }
+      if (
+        razorpayPayment.order_id !== payment.orderId ||
+        razorpayPayment.amount !== payment.amount ||
+        razorpayPayment.currency !== payment.currency
+      ) {
+        throw new AppError("Payment details do not match", 400);
+      }
+      if (
+        razorpayPayment.status == "created" ||
+        razorpayPayment.status == "authorized"
+      ) {
+        return res.status(202).json({
+          success: false,
+          message: "Payment is being processed",
+          status: razorpayPayment.status,
+        });
+      }
+      if (razorpayPayment.status !== "captured") {
+        throw new AppError("Payment not successfull", 400);
+      }
+      payment.paymneId = razorpayPayment.id;
+      payment.status = razorpayPayment.status;
+      await payment.save();
+    }
     res.status(200).json({
       success: true,
       data: {
