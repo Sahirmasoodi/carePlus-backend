@@ -5,17 +5,23 @@ const AppError = require("../utils/AppError");
 
 async function razorpayWebhook(req, res, next) {
   try {
-    console.log(JSON.parse(req.body));
-    
+    const signature = req.headers["x-razorpay-signature"];
+    const generatedSignature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+      .update(req.body)
+      .digest("hex");
+
+    if (signature !== generatedSignature) {
+      throw new AppError("Invalid webhook signature", 400);
+    }
     const event = JSON.parse(req.body.toString());
-
+    console.log("Webhook signature verified");
     console.log("Webhook event:", event.event);
-
-    console.log("Payment details:", event.payload?.payment?.entity);
-
-    return res.status(200).json({
-      received: true,
-      data: event
+    res.status(200).json({
+      success: true,
+      data: {
+        message: "Signature verified successfully",
+      },
     });
   } catch (error) {
     next(error);
@@ -122,4 +128,4 @@ async function createPayment(req, res, next) {
     next(error);
   }
 }
-module.exports = { createPayment, verifyPayment,razorpayWebhook };
+module.exports = { createPayment, verifyPayment, razorpayWebhook };
