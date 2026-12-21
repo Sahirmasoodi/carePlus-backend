@@ -15,10 +15,7 @@ async function razorpayWebhook(req, res, next) {
       throw new AppError("Invalid webhook signature", 400);
     }
     const event = JSON.parse(req.body.toString());
-    console.log("verified using razorpay signature");
-
-    console.log("Webhook signature verified");
-    console.log("Webhook event:", event.event);
+    console.log("Webhook event:", event);
     res.status(200).json({
       success: true,
       data: {
@@ -57,7 +54,6 @@ async function verifyPayment(req, res, next) {
     }
     const razorpayPayment =
       await razorpayInstance.payments.fetch(razorpay_payment_id);
-    console.log("razorpayPayment", razorpayPayment);
 
     if (
       razorpayPayment.order_id !== payment.orderId ||
@@ -84,10 +80,6 @@ async function verifyPayment(req, res, next) {
     payment.paymentId = razorpayPayment.id;
     payment.status = razorpayPayment.status;
     await payment.save();
-    console.log("verified using frontend signature");
-    
-
-
 
     res.status(200).json({
       success: true,
