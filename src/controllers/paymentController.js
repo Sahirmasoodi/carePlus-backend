@@ -30,20 +30,10 @@ async function razorpayWebhook(req, res, next) {
       ) {
         throw new AppError("Payment details do not match", 400);
       }
-      if (
-        razorpayPayment.status == "created" ||
-        razorpayPayment.status == "authorized"
-      ) {
-        return res.status(202).json({
-          success: false,
-          message: "Payment is being processed",
-          status: razorpayPayment.status,
-        });
-      }
       if (razorpayPayment.status !== "captured") {
         throw new AppError("Payment not successfull", 400);
       }
-      payment.paymneId = razorpayPayment.id;
+      payment.paymentId = razorpayPayment.id;
       payment.status = razorpayPayment.status;
       await payment.save();
     }
