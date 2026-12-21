@@ -9,8 +9,14 @@ const platformRoutes = require("./routes/platformRoutes");
 const clinicRoutes = require("./routes/clinicRoutes");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 const { paymentRouter } = require("./routes/paymentRoutes");
+const { razorpayWebhook } = require("./controllers/paymentController");
 
 const app = express();
+app.post(
+  "/api/payment/webhook",
+  express.raw({ type: "application/json" }),
+  razorpayWebhook,
+);
 app.disable("x-powered-by");
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(

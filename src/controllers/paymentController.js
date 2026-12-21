@@ -1,6 +1,96 @@
 const { razorpayInstance } = require("../config/razorpay");
+const PaymentModel = require("../models/Payment");
+const crypto = require("crypto");
+const AppError = require("../utils/AppError");
 
-async function createPayment(req, res) {
+async function razorpayWebhook(req, res, next) {
+  try {
+    console.log(JSON.parse(req.body));
+    
+    const event = JSON.parse(req.body.toString());
+
+    console.log("Webhook event:", event.event);
+
+    console.log("Payment details:", event.payload?.payment?.entity);
+
+    return res.status(200).json({
+      received: true,
+      data: event
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { razorpayWebhook };
+
+async function verifyPayment(req, res, next) {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
+      req.body;
+    const user = req.user;
+    const payment = await PaymentModel.findOne({
+      orderId: razorpay_order_id,
+      userId: user._id,
+    });
+
+    if (!payment) {
+      throw new AppError("Payment not found", 404);
+    }
+    const body = payment.orderId + "|" + razorpay_payment_id;
+
+    const generatedSignature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(body)
+      .digest("hex");
+
+    if (generatedSignature !== razorpay_signature) {
+      throw new AppError("Invalid payment signature", 400);
+    }
+    const razorpayPayment =
+      await razorpayInstance.payments.fetch(razorpay_payment_id);
+    console.log("razorpayPayment", razorpayPayment);
+
+    if (
+      razorpayPayment.order_id !== payment.orderId ||
+      razorpayPayment.amount !== payment.amount ||
+      razorpayPayment.currency !== payment.currency
+    ) {
+      throw new AppError("Payment details do not match", 400);
+    }
+
+    if (
+      razorpayPayment.status == "authorized" ||
+      razorpayPayment.status == "created"
+    ) {
+      return res.status(202).json({
+        success: false,
+        message: "Payment is being processed",
+        status: razorpayPayment.status,
+      });
+    }
+
+    if (razorpayPayment.status !== "captured") {
+      throw new AppError("Payment not successfull", 400);
+    }
+    payment.paymentId = razorpayPayment.id;
+    payment.status = razorpayPayment.status;
+    await payment.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        message: "Payment verified successfully",
+        paymentId: payment.paymentId,
+        status: payment.status,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function createPayment(req, res, next) {
   try {
     const user = req.user;
 
@@ -14,9 +104,22 @@ async function createPayment(req, res) {
         email: user.email,
       },
     });
-    res.json({ success: true, data: order });
+    const payment = new PaymentModel({
+      amount: order.amount,
+      currency: order.currency,
+      paymentId: null,
+      status: "created",
+      userId: user._id,
+      orderId: order.id,
+      notes: order.notes,
+    });
+    await payment.save();
+    res.json({
+      success: true,
+      data: { ...payment.toJSON(), keyId: process.env.RAZORPAY_KEY_ID },
+    });
   } catch (error) {
     next(error);
   }
 }
-module.exports = { createPayment };
+module.exports = { createPayment, verifyPayment,razorpayWebhook };
