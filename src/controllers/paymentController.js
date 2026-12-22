@@ -126,52 +126,17 @@ async function verifyPayment(req, res, next) {
       });
     }
 
-    if (razorpayPayment.status !== "captured") {
-      throw new AppError("Payment not successfull", 400);
-    }
-    // payment.paymentId = razorpayPayment.id;
-    // payment.status = razorpayPayment.status;
-    // await payment.save();
-    // console.log("frontend verified verified");
-
-    const updatedPayment = await PaymentModel.findOneAndUpdate(
-      {
-        _id: payment._id,
-        status: { $in: ["created", "authorized"] },
-      },
-      {
-        $set: {
-          paymentId: razorpayPayment.id,
-          status: razorpayPayment.status,
-          capturedAt: new Date(),
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
+    const processedPayment = await processCapturedPayment(
+      payment,
+      razorpayPayment,
     );
-
-    if (!updatedPayment) {
-      const existingPayment = await PaymentModel.findById(payment._id);
-      if (
-        existingPayment.status == "captured" &&
-        existingPayment.paymentId == razorpayPayment.id
-      ) {
-        console.log("Payment already captured, no update needed");
-      } else {
-        throw new AppError("Unexpected payment state", 409);
-      }
-    } else {
-      console.log("Payment processed successfully");
-    }
 
     res.status(200).json({
       success: true,
       data: {
         message: "Payment verified successfully",
-        paymentId: razorpayPayment.id,
-        status: razorpayPayment.status,
+        paymentId: processedPayment.paymentId,
+        status: processedPayment.status,
       },
     });
   } catch (error) {
@@ -182,6 +147,11 @@ async function verifyPayment(req, res, next) {
 async function createPayment(req, res, next) {
   try {
     const user = req.user;
+    const idempotencyKey = req.headers["idempotency-key"];
+      if (!idempotencyKey) {
+      throw new AppError("Idempotency key is required", 400);
+    }
+     console.log(idempotencyKey);
 
     const order = await razorpayInstance.orders.create({
       amount: 50000, // Amount is in currency subunits.
