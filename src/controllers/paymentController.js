@@ -33,12 +33,43 @@ async function razorpayWebhook(req, res, next) {
       if (razorpayPayment.status !== "captured") {
         throw new AppError("Payment not successfull", 400);
       }
-      payment.paymentId = razorpayPayment.id;
-      payment.status = razorpayPayment.status;
-      await payment.save();
+      //   payment.paymentId = razorpayPayment.id;
+      //   payment.status = razorpayPayment.status;
+      //   await payment.save();
+      //
+      // console.log("razopray webhook verified");
+      const updatedPayment = await PaymentModel.findOneAndUpdate(
+        {
+          _id: payment._id,
+          status: { $in: ["created", "authorized"] },
+        },
+        {
+          $set: {
+            paymentId: razorpayPayment.id,
+            status: razorpayPayment.status,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+        },
+      );
+
+      if (!updatedPayment) {
+        const existingPayment = await PaymentModel.findById(payment._id);
+        if (
+          existingPayment.status === "captured" &&
+          existingPayment.paymentId === razorpayPayment.id
+        ) {
+          console.log("Payment already captured, no update needed");
+        } else {
+          throw new AppError("Unexpected payment state", 409);
+        }
+      } else {
+        console.log("Payment processed successfully");
+      }
     }
-    console.log("razopray webhook verified");
-    
+
     res.status(200).json({
       success: true,
       data: {
@@ -49,8 +80,6 @@ async function razorpayWebhook(req, res, next) {
     next(error);
   }
 }
-
-module.exports = { razorpayWebhook };
 
 async function verifyPayment(req, res, next) {
   try {
@@ -100,17 +129,49 @@ async function verifyPayment(req, res, next) {
     if (razorpayPayment.status !== "captured") {
       throw new AppError("Payment not successfull", 400);
     }
-    payment.paymentId = razorpayPayment.id;
-    payment.status = razorpayPayment.status;
-    await payment.save();
-    console.log("frontend verified verified");
+    // payment.paymentId = razorpayPayment.id;
+    // payment.status = razorpayPayment.status;
+    // await payment.save();
+    // console.log("frontend verified verified");
+
+    const updatedPayment = await PaymentModel.findOneAndUpdate(
+      {
+        _id: payment._id,
+        status: { $in: ["created", "authorized"] },
+      },
+      {
+        $set: {
+          paymentId: razorpayPayment.id,
+          status: razorpayPayment.status,
+          capturedAt: new Date(),
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
+
+    if (!updatedPayment) {
+      const existingPayment = await PaymentModel.findById(payment._id);
+      if (
+        existingPayment.status == "captured" &&
+        existingPayment.paymentId == razorpayPayment.id
+      ) {
+        console.log("Payment already captured, no update needed");
+      } else {
+        throw new AppError("Unexpected payment state", 409);
+      }
+    } else {
+      console.log("Payment processed successfully");
+    }
 
     res.status(200).json({
       success: true,
       data: {
         message: "Payment verified successfully",
-        paymentId: payment.paymentId,
-        status: payment.status,
+        paymentId: razorpayPayment.id,
+        status: razorpayPayment.status,
       },
     });
   } catch (error) {
